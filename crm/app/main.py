@@ -292,7 +292,8 @@ def create_app(store=None, identity=None, bootstrap=True):
 
     @app.put("/api/v1/users/{uid}", dependencies=guard)
     def update_user(uid: UUID, payload: UserUpdate, request: Request, actor=Depends(require("users.manage"))):
-        request.app.state.identity.update_user(uid, payload.display_name, payload.active, payload.roles, actor)
+        request.app.state.identity.update_user(uid, payload.display_name, payload.active, payload.roles, actor,
+                                               current_token=request.cookies.get("gc_session"))
         return {"status": "ok"}
 
     @app.post("/api/v1/users/{uid}/reset-password", dependencies=guard)

@@ -7,3 +7,43 @@
 :root[data-theme=dark] body,:root[data-theme=dark] header,:root[data-theme=dark] .panel,:root[data-theme=dark] .stats article,:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea,:root[data-theme=dark] .secondary,:root[data-theme=dark] nav button{background:var(--white);color:var(--ink)}
 :root[data-theme=dark] button:not(.secondary):not(nav button),:root[data-theme=dark] .button{color:#10251a}
 :root[data-theme=dark] .logo{background:white;border-radius:4px;padding:4px}
+
+/* Structura aplicației CRM */
+.crm-app > header{min-height:76px;padding:12px 24px;position:sticky;top:0;z-index:10}
+.crm-app > header .logo{width:170px}
+.crm-app main{max-width:none;padding:0;margin:0}
+.crm-app .login{margin:48px auto}
+#workspace{display:grid;grid-template-columns:244px minmax(0,1fr);align-items:start;min-height:calc(100vh - 76px)}
+.sidebar{position:sticky;top:76px;height:calc(100vh - 76px);overflow-y:auto;overscroll-behavior:contain;background:var(--white);border-right:1px solid var(--line);padding:16px 12px 24px}
+.sidebar nav{display:block;margin:0}
+.nav-group{margin:0 0 16px}
+.nav-heading{padding:0 12px;margin:6px 0;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.sidebar nav button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:1px solid transparent;border-radius:7px;padding:8px 12px;font-size:13px;font-weight:600;line-height:1.45}
+.sidebar nav button:hover{border-color:var(--line);background:var(--pale)}
+.sidebar nav button[aria-current=page]{background:var(--ink);color:var(--white);border-color:var(--ink);font-weight:700}
+.workspace-content{min-width:0;width:100%;max-width:1600px;padding:28px clamp(18px,3vw,48px) 40px}
+.workspace-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.workspace-toolbar h1{margin:3px 0 0;font-size:clamp(25px,3vw,34px)}
+.toolbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+#menu-toggle{display:none}
+#refresh{margin:0}
+.workspace-content .view{min-width:0}
+.workspace-content .stats{margin-top:0}
+.workspace-content .status:empty{display:none}
+.workspace-content .panel > form,.workspace-content .panel > .form-grid{margin-bottom:18px}
+.workspace-content .panel{max-width:1200px}
+.crm-app footer{max-width:none;padding:12px 24px;border-top:1px solid var(--line)}
+:root[data-theme=dark] .sidebar nav button{background:transparent;color:var(--ink)}
+:root[data-theme=dark] .sidebar nav button[aria-current=page]{background:#365769;color:#fff;border-color:#587889}
+@media(min-width:1450px){#workspace{grid-template-columns:270px minmax(0,1fr)}}
+@media(max-width:850px){
+ #workspace{display:block;min-height:calc(100vh - 76px)}
+ .sidebar{display:none;position:fixed;left:0;top:76px;width:min(300px,85vw);height:calc(100dvh - 76px);z-index:20;box-shadow:4px 8px 20px #0003}
+ #workspace.nav-open .sidebar{display:block}
+ #menu-toggle{display:inline-block}
+ .workspace-content{padding:20px 14px}
+ .crm-app > header{padding:10px 14px}
+ .crm-app > header .logo{width:140px}
+ .toolbar-actions{margin-left:0}
+}
+@media(max-width:480px){.workspace-toolbar{gap:10px}.workspace-toolbar .eyebrow{font-size:10px}.workspace-toolbar h1{font-size:22px}.toolbar-actions{width:100%}.crm-app > header .tag{display:none}}

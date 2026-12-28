@@ -1,5 +1,12 @@
 # Istoric modificări
 
+## Administrare și navigare CRM
+
+- Administratorul primește implicit toate permisiunile cunoscute.
+- Editarea contului propriu păstrează sesiunea curentă și revocă celelalte sesiuni la schimbarea rolurilor sau stării.
+- Meniul CRM este grupat în bara laterală și se adaptează ecranelor mici.
+- Teste PostgreSQL și Chrome pentru administrarea utilizatorilor și navigare.
+
 ## Increment DEV 01
 
 - Sesiuni și administrare individuală a utilizatorilor cu permisiuni.

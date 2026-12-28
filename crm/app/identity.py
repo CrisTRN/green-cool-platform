@@ -127,7 +127,7 @@ class IdentityStore:
             raise Conflict("Utilizatorul există deja.") from exc
         return {"id": uid, "username": username}
 
-    def update_user(self, uid, display_name, active, roles, actor):
+    def update_user(self, uid, display_name, active, roles, actor, current_token=None):
         roles = frozenset(Role(r) for r in roles)
         if not roles:
             raise ValueError("Selectează cel puțin un rol.")
@@ -137,6 +137,8 @@ class IdentityStore:
             row = conn.execute("SELECT active FROM crm_users WHERE id=%s FOR UPDATE", (uid,)).fetchone()
             if not row:
                 raise NotFound("Utilizatorul nu există.")
+            previous_roles = frozenset(Role(r["role"]) for r in conn.execute(
+                "SELECT role FROM crm_user_roles WHERE user_id=%s", (uid,)).fetchall())
             is_admin = conn.execute("SELECT 1 FROM crm_user_roles WHERE user_id=%s AND role='admin'", (uid,)).fetchone()
             if row["active"] and is_admin and (not active or Role.ADMIN not in roles):
                 count = conn.execute("""SELECT count(*) AS n FROM crm_users u JOIN crm_user_roles r
@@ -147,7 +149,12 @@ class IdentityStore:
             conn.execute("DELETE FROM crm_user_roles WHERE user_id=%s", (uid,))
             for role in roles:
                 conn.execute("INSERT INTO crm_user_roles(user_id,role) VALUES (%s,%s)", (uid, role.value))
-            conn.execute("UPDATE crm_sessions SET revoked_at=now() WHERE user_id=%s AND revoked_at IS NULL", (uid,))
+            if row["active"] != active or previous_roles != roles:
+                # O modificare proprie păstrează sesiunea curentă numai dacă utilizatorul rămâne activ.
+                keep = session_digest(current_token) if current_token and str(actor) == str(uid) and active else None
+                conn.execute("""UPDATE crm_sessions SET revoked_at=now()
+                    WHERE user_id=%s AND revoked_at IS NULL
+                    AND (%s::bytea IS NULL OR token_hash<>%s)""", (uid, keep, keep))
             audit(conn, "user.updated", uid, actor)
 
     def reset_password(self, uid, password, actor):

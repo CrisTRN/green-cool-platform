@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let permissions=new Set(), data={bookings:[],appointments:[],teams:[],customers:[],jobs:[]};
+let currentUser=null, permissions=new Set(), data={bookings:[],appointments:[],teams:[],customers:[],jobs:[]};
 const roDate=new Intl.DateTimeFormat('ro-RO',{timeZone:'Europe/Bucharest',dateStyle:'medium',timeStyle:'short'});
 const isoDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Bucharest',year:'numeric',month:'2-digit',day:'2-digit'});
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n;};
@@ -9,17 +9,32 @@ async function api(path,method='GET',body){
   const headers={'X-GC-Dev':'1'};
   if(body){headers['Content-Type']='application/json';headers['X-GC-Dev']='1';}
   const response=await fetch('/api/v1/'+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
-  if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(typeof result.detail==='string'?result.detail:`Cererea a eșuat (${response.status}).`);}
+  if(!response.ok){
+    const result=await response.json().catch(()=>({}));
+    if(response.status===401&&currentUser&&path!=='auth/login'){signOut();$('login-error').textContent='Sesiunea a expirat. Autentifică-te din nou.';}
+    const detail=typeof result.detail==='string'?result.detail:Array.isArray(result.detail)?'Verifică datele completate.':'Cererea a eșuat ('+response.status+').';
+    throw Error(detail);
+  }
   return response.json();
 }
-function signOut(){permissions.clear();data={bookings:[],appointments:[],teams:[],customers:[],jobs:[]};$('workspace').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('login-form').reset();$('login-error').textContent='';['requests-list','calendar-list','customers-list','teams-list','jobs-list','job-detail','users-list','overview-list'].forEach(id=>$(id).replaceChildren());}
+function signOut(){currentUser=null;permissions.clear();data={bookings:[],appointments:[],teams:[],customers:[],jobs:[]};$('workspace').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('login-form').reset();$('login-error').textContent='';['requests-list','calendar-list','customers-list','teams-list','jobs-list','job-detail','users-list','overview-list','dashboard-requests'].forEach(id=>$(id).replaceChildren());}
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(e.target);try{await api('auth/login','POST',{username:d.get('username'),password:d.get('password'),otp:d.get('otp')||''});await openSession();e.target.reset();}catch(err){signOut();$('login-error').textContent=err.message;}});
 $('logout').addEventListener('click',async()=>{try{await api('auth/logout','POST',{});signOut();}catch(err){feedback(err.message,true);}});
 $('refresh').addEventListener('click',()=>refresh().catch(e=>feedback(e.message,true)));
 $('calendar-date').value=isoDate.format(new Date());
 $('calendar-date').addEventListener('change',renderCalendar);
 $('calendar-mode').addEventListener('change',renderCalendar);
-for(const tab of document.querySelectorAll('nav [data-tab]'))tab.addEventListener('click',()=>{document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==tab.dataset.tab);document.querySelectorAll('nav [data-tab]').forEach(t=>t.removeAttribute('aria-current'));tab.setAttribute('aria-current','page');});
+function closeMenu(){$('workspace').classList.remove('nav-open');$('menu-toggle').setAttribute('aria-expanded','false');}
+function selectTab(tab){
+ document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==tab.dataset.tab);
+ document.querySelectorAll('nav [data-tab]').forEach(t=>t.removeAttribute('aria-current'));
+ tab.setAttribute('aria-current','page');$('page-title').textContent=tab.textContent.trim();
+ $('new-request').hidden=!(permissions.has('bookings.read')&&['dashboard','requests'].includes(tab.dataset.tab));
+ feedback('');closeMenu();
+}
+for(const tab of document.querySelectorAll('nav [data-tab]'))tab.addEventListener('click',()=>selectTab(tab));
+$('menu-toggle').addEventListener('click',()=>{const open=$('workspace').classList.toggle('nav-open');$('menu-toggle').setAttribute('aria-expanded',String(open));});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('workspace').classList.contains('nav-open')){closeMenu();$('menu-toggle').focus();}});
 async function refresh(){
  const [bookings,appointments,teams,customers,jobs]=await Promise.all([['bookings','bookings.read'],['appointments','appointments.read'],['teams','teams.read'],['customers','customers.read'],['jobs',permissions.has('jobs.read')?'jobs.read':'jobs.assigned']].map(([p,permission])=>permissions.has(permission)?api(p):Promise.resolve([])));
  data={bookings,appointments,teams,customers,jobs};
@@ -27,7 +42,14 @@ async function refresh(){
  $('stat-confirmed').textContent=appointments.filter(a=>a.status==='confirmed').length;
  $('stat-teams').textContent=teams.filter(t=>t.active).length;
  $('stat-customers').textContent=customers.length;
- renderRequests();renderCalendar();renderCustomers();renderTeams();renderJobs();if(permissions.has('partners.read'))await loadPartners();if(permissions.has('documents.read')||permissions.has('documents.assigned'))await loadDocuments();if(permissions.has('users.manage')) await loadUsers();if(permissions.has('stock.read')||permissions.has('stock.consume'))await loadStock();if(permissions.has('purchases.read'))await loadPurchases();if(permissions.has('fleet.read')||permissions.has('tools.read')||permissions.has('times.read'))await loadResources();if(permissions.has('equipment.read'))await loadAssets();if(permissions.has('billing.manage'))await loadSaga();await loadMfa();await loadExports();if(permissions.has('privacy.manage'))await loadPrivacy();await loadNotifications();if(permissions.has('routes.manage'))await loadRoutes();feedback('');
+ renderDashboard();renderRequests();if(permissions.has('appointments.read')||permissions.has('jobs.assigned'))renderCalendar();renderCustomers();renderTeams();renderJobs();if(permissions.has('partners.read'))await loadPartners();if(permissions.has('documents.read')||permissions.has('documents.assigned'))await loadDocuments();if(permissions.has('users.manage')) await loadUsers();if(permissions.has('stock.read')||permissions.has('stock.consume'))await loadStock();if(permissions.has('purchases.read'))await loadPurchases();if(permissions.has('fleet.read')||permissions.has('tools.read')||permissions.has('times.read'))await loadResources();if(permissions.has('equipment.read'))await loadAssets();if(permissions.has('billing.manage'))await loadSaga();await loadMfa();await loadExports();if(permissions.has('privacy.manage'))await loadPrivacy();await loadNotifications();if(permissions.has('routes.manage'))await loadRoutes();feedback('');
+}
+function renderDashboard(){
+ const cards=[['stat-pending-card','bookings.read'],['stat-confirmed-card','appointments.read'],['stat-teams-card','teams.read'],['stat-customers-card','customers.read']];
+ for(const [id,p] of cards)$(id).hidden=!permissions.has(p);
+ $('dashboard-requests').parentElement.hidden=!permissions.has('bookings.read');
+ const cardsRecent=[...data.bookings].slice(0,5).map(b=>{const c=el('article',undefined,'item');c.append(el('h3',b.name+' · '+b.service_name),el('p',b.city+' · '+b.preferred_date,'meta'));return c;});
+ fill('dashboard-requests',cardsRecent,'Nu există solicitări recente.');
 }
 function fill(id,entries,empty){const list=$(id);list.replaceChildren(...(entries.length?entries:[el('p',empty,'muted')]));}
 function renderRequests(){fill('requests-list',data.bookings.map(b=>{
@@ -58,11 +80,11 @@ const roles={admin:'Administrator',manager:'Manager',dispatcher:'Dispecer',techn
 function roleInputs(selected=[]){
  const box=el('div',undefined,'role-options');
  for(const [value,name] of Object.entries(roles)){
-  const label=el('label');const input=el('input');input.type='checkbox';input.name='roles';input.value=value;input.checked=selected.includes(value);label.append(input,document.createTextNode(name));box.append(label);
+  const label=el('label');const input=el('input');input.type='checkbox';input.name='roles';input.value=value;input.checked=selected.includes(value);input.defaultChecked=input.checked;label.append(input,document.createTextNode(name));box.append(label);
  }return box;
 }
-async function openSession(){
- const session=await api('session');permissions=new Set(session.permissions);
+async function openSession(session){
+ session=session||await api('session');currentUser=session.user_id;permissions=new Set(session.permissions);
  if(permissions.has('jobs.assigned')&&!permissions.has('jobs.read')){location.assign('/tehnician/');return;}
  $('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;
  $('users-tab').hidden=!permissions.has('users.manage');
@@ -86,26 +108,27 @@ async function openSession(){
  $('rules-tab').hidden=!permissions.has('requirements.manage');
  $('customer-form').hidden=!permissions.has('customers.manage');
  $('customer-export').hidden=!permissions.has('customers.export');
+ for(const group of document.querySelectorAll('.nav-group'))group.hidden=![...group.querySelectorAll('[data-tab]')].some(t=>!t.hidden);
  const first=[...document.querySelectorAll('nav [data-tab]')].find(t=>!t.hidden);
  if(first)first.click();
  if(permissions.has('requirements.manage')) await loadRuleServices();
  await refresh();
  const equipment=new URLSearchParams(location.search).get('equipment');if(equipment&&permissions.has('equipment.read')){document.querySelector('[data-tab=assets]').click();await showEquipment(equipment);}
 }
-$('role-options').replaceChildren(roleInputs());
+$('role-options').replaceChildren(roleInputs(['dispatcher']));
 async function loadUsers(){
  const users=await api('users');const cards=users.map(u=>{
   const card=el('article',undefined,'item');card.append(el('h3',u.display_name+' · '+u.username));
   const form=el('form');const label=el('label','Nume afișat');const name=el('input');name.value=u.display_name;name.required=true;label.append(name);
   const activeLabel=el('label','Activ');const active=el('input');active.type='checkbox';active.checked=u.active;activeLabel.append(active);
   const opts=roleInputs(u.roles);const save=el('button','Salvează');form.append(label,activeLabel,opts,save);
-  form.addEventListener('submit',async e=>{e.preventDefault();try{await api('users/'+u.id,'PUT',{display_name:name.value,active:active.checked,roles:[...opts.querySelectorAll('input:checked')].map(i=>i.value)});await loadUsers();feedback('Utilizator actualizat.');}catch(err){feedback(err.message,true);}});
+  form.addEventListener('submit',async e=>{e.preventDefault();try{await api('users/'+u.id,'PUT',{display_name:name.value,active:active.checked,roles:[...opts.querySelectorAll('input:checked')].map(i=>i.value)});if(u.id===currentUser){await openSession();if(permissions.has('users.manage'))document.querySelector('[data-tab=users]').click();}else await loadUsers();feedback('Utilizator actualizat.');}catch(err){feedback(err.message,true);}});
   const reset=el('form');const passLabel=el('label','Parolă nouă');const pass=el('input');pass.type='password';pass.minLength=16;pass.required=true;pass.autocomplete='new-password';passLabel.append(pass);reset.append(passLabel,el('button','Resetează parola'));
-  reset.addEventListener('submit',async e=>{e.preventDefault();try{await api('users/'+u.id+'/reset-password','POST',{password:pass.value});pass.value='';feedback('Parola a fost resetată. Sesiunile au fost revocate.');}catch(err){feedback(err.message,true);}});
+  reset.addEventListener('submit',async e=>{e.preventDefault();try{await api('users/'+u.id+'/reset-password','POST',{password:pass.value});pass.value='';if(u.id===currentUser){signOut();$('login-error').textContent='Parola a fost resetată. Conectează-te din nou.';}else feedback('Parola a fost resetată. Sesiunile au fost revocate.');}catch(err){feedback(err.message,true);}});
   card.append(form,reset);return card;
  });fill('users-list',cards,'Nu există utilizatori.');
 }
-$('user-form').addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(e.target);try{await api('users','POST',{username:d.get('username'),display_name:d.get('display_name'),password:d.get('password'),roles:d.getAll('roles')});e.target.reset();await loadUsers();feedback('Utilizator creat.');}catch(err){feedback(err.message,true);}});
+$('user-form').addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(e.target);if(!d.getAll('roles').length){feedback('Selectează cel puțin un rol.',true);return;}try{await api('users','POST',{username:d.get('username'),display_name:d.get('display_name'),password:d.get('password'),roles:d.getAll('roles')});e.target.reset();await loadUsers();feedback('Utilizator creat.');}catch(err){feedback(err.message,true);}});
 $('password-form').addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(e.target);try{await api('auth/password','POST',{current_password:d.get('current_password'),password:d.get('password')});e.target.reset();signOut();}catch(err){feedback(err.message,true);}});
 api('session').then(openSession).catch(()=>{});
 

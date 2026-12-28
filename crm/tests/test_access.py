@@ -1,6 +1,6 @@
 import unittest
 from uuid import uuid4
-from app.access import Principal, Role, permits, permits_appointment
+from app.access import ALL_PERMISSIONS, GRANTS, Principal, Role, permits, permits_appointment
 
 class AccessTest(unittest.TestCase):
     def principal(self, *roles, active=True):
@@ -10,6 +10,10 @@ class AccessTest(unittest.TestCase):
         p = self.principal(Role.ADMIN)
         self.assertTrue(permits(p, "users.manage"))
         self.assertFalse(permits(p, "unknown.permission"))
+        for role, grants in GRANTS.items():
+            self.assertTrue(grants <= ALL_PERMISSIONS)
+            for permission in grants:
+                self.assertTrue(permits(p, permission), (role, permission))
 
     def test_dispatcher(self):
         p = self.principal(Role.DISPATCHER)

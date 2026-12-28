@@ -25,6 +25,10 @@ GRANTS = {
     Role.ACCOUNTANT: frozenset({"profit.read", "equipment.read", "contracts.read", "billing.manage", "times.read", "times.cost.read", "fleet.read", "fleet.cost.read", "stock.cost.read", "purchases.read"}),
 }
 
+# Administratorul primește implicit toate permisiunile cunoscute ale platformei.
+ALL_PERMISSIONS = frozenset().union(*GRANTS.values())
+GRANTS[Role.ADMIN] = ALL_PERMISSIONS
+
 
 @dataclass(frozen=True)
 class Principal:
