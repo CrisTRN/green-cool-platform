@@ -71,3 +71,10 @@ Rutele /mobile permit sincronizarea pontajului și sesiunilor GPS. /routes creea
 - /privacy/requests listează cererile autorizate. /privacy/customers/{id}/requests înregistrează cereri, /privacy/requests/{id}/resolve le soluționează, iar /privacy/customers/{id}/export exportă datele. /privacy/retention-review evaluează retenția fără ștergere automată.
 - /exports listează rapoartele disponibile utilizatorului. /exports/{kind} oferă exporturi autorizate în formatele acceptate de raport.
 - /mobile/jobs listează lucrările alocate. Fotografiile și semnăturile pot fi retransmise fără duplicare dacă datele coincid. /mobile/gps/{id}/distance calculează distanța din punctele înregistrate.
+
+## Programări interne
+
+- POST /bookings creează o solicitare internă în așteptare. Câmpul customer_id este opțional.
+- POST /bookings/schedule primește obiectele booking și schedule și creează solicitarea și programarea într-o singură tranzacție.
+- POST /bookings/{id}/schedule confirmă o solicitare existentă. Obiectul schedule conține team_id și starts_local, o dată și oră fără offset în Europe/Bucharest.
+- GET /scheduling/availability acceptă date, service_code și quantity. Intervalele sugerate sunt între 08:00 și 18:00. Conflictele se verifică din nou la confirmare.

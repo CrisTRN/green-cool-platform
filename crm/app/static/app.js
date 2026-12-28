@@ -29,7 +29,7 @@ function selectTab(tab){
  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==tab.dataset.tab);
  document.querySelectorAll('nav [data-tab]').forEach(t=>t.removeAttribute('aria-current'));
  tab.setAttribute('aria-current','page');$('page-title').textContent=tab.textContent.trim();
- $('new-request').hidden=!(permissions.has('bookings.read')&&['dashboard','requests'].includes(tab.dataset.tab));
+ $('new-request').hidden=!(permissions.has('bookings.create')&&['dashboard','requests','calendar'].includes(tab.dataset.tab));
  feedback('');closeMenu();
 }
 for(const tab of document.querySelectorAll('nav [data-tab]'))tab.addEventListener('click',()=>selectTab(tab));
@@ -48,7 +48,8 @@ function renderDashboard(){
  const cards=[['stat-pending-card','bookings.read'],['stat-confirmed-card','appointments.read'],['stat-teams-card','teams.read'],['stat-customers-card','customers.read']];
  for(const [id,p] of cards)$(id).hidden=!permissions.has(p);
  $('dashboard-requests').parentElement.hidden=!permissions.has('bookings.read');
- const cardsRecent=[...data.bookings].slice(0,5).map(b=>{const c=el('article',undefined,'item');c.append(el('h3',b.name+' · '+b.service_name),el('p',b.city+' · '+b.preferred_date,'meta'));return c;});
+ const cardsRecent=[...data.bookings].slice(0,5).map(b=>{const c=el('article',undefined,'item');c.append(el('h3',b.name+' · '+b.service_name),el('p',b.city+' · '+b.preferred_date,'meta'));
+  if(b.status==='pending'&&permissions.has('bookings.confirm')){const btn=el('button','Programează');btn.onclick=()=>openBooking(b).catch(err=>feedback(err.message,true));c.append(btn);}return c;});
  fill('dashboard-requests',cardsRecent,'Nu există solicitări recente.');
 }
 function fill(id,entries,empty){const list=$(id);list.replaceChildren(...(entries.length?entries:[el('p',empty,'muted')]));}
@@ -56,10 +57,10 @@ function renderRequests(){fill('requests-list',data.bookings.map(b=>{
  const card=el('article',undefined,'item');card.append(el('span',b.status==='pending'?'În așteptare':b.status==='confirmed'?'Confirmată':'Respinsă','pill'),el('h3',`${b.name} · ${b.service_name} × ${b.quantity}`),el('p',`${b.city}, ${b.address} · ${b.phone}`,'meta'),el('p',`Data preferată: ${b.preferred_date} · Durată estimată: ${b.quantity*b.duration_minutes} min`,'meta'));
  if(b.notes)card.append(el('p',b.notes,'meta'));
  const photosButton=el('button','Fotografii solicitare','secondary');photosButton.addEventListener('click',async()=>{try{const photos=await api('bookings/'+b.id+'/photos');const list=el('div');for(const p of photos){const a=el('a','Deschide fotografie');a.href='/api/v1/booking-photos/'+p.id;a.target='_blank';a.rel='noopener';list.append(a);}if(!photos.length)list.append(el('p','Nu există fotografii.'));photosButton.replaceWith(list);}catch(err){feedback(err.message,true);}});card.append(photosButton);
- if(b.status==='pending'&&permissions.has('bookings.confirm')&&data.teams.some(t=>t.active)){
-  const f=el('form',undefined,'inline');const teamLabel=el('label','Echipă');const team=el('select');team.required=true;team.append(new Option('Alege echipa',''),...data.teams.filter(t=>t.active).map(t=>new Option(t.name,t.id)));teamLabel.append(team);
-  const dateLabel=el('label','Data și ora (București)');const date=el('input');date.type='datetime-local';date.required=true;date.value=b.preferred_date+'T08:00';dateLabel.append(date);const btn=el('button','Confirmă');f.append(teamLabel,dateLabel,btn);f.addEventListener('submit',async e=>{e.preventDefault();if(Intl.DateTimeFormat().resolvedOptions().timeZone!=='Europe/Bucharest'){feedback('Pentru confirmare, setează fusul orar al dispozitivului la Europe/Bucharest.',true);return;}btn.disabled=true;try{await api(`bookings/${b.id}/confirm`,'POST',{team_id:team.value,starts_at:new Date(date.value).toISOString()});await refresh();feedback('Programare confirmată. Clientul trebuie notificat manual.');}catch(err){feedback(err.message,true);}finally{btn.disabled=false;}});card.append(f);
- }else if(b.status==='pending')card.append(el('p','Adaugă o echipă activă înainte de confirmare.','meta'));
+ if(b.status==='pending'&&permissions.has('bookings.confirm')){
+  const btn=el('button','Programează');btn.type='button';
+  btn.addEventListener('click',()=>openBooking(b).catch(err=>feedback(err.message,true)));card.append(btn);
+ }
  return card;}),'Nu există solicitări. Folosește „Solicitare nouă” pentru un test.');}
 function shiftDate(value,days){const d=new Date(value+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 async function renderCalendar(){
@@ -525,3 +526,125 @@ $('privacy-form').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntri
  try{await api('privacy/customers/'+id+'/requests','POST',d);await loadPrivacy();}catch(err){feedback(err.message,true);}};
 $('privacy-export').onclick=()=>{const id=$('privacy-customer').value;if(id&&confirm('Descarci date personale pentru verificare administrativă?')){const a=el('a');a.href='/api/v1/privacy/customers/'+id+'/export';a.click();}};
 $('retention-form').onsubmit=async e=>{e.preventDefault();try{const days=e.target.elements.days.value;const r=await api('privacy/retention-review?days='+days,'POST',{});feedback('Verificare · '+JSON.stringify(r));}catch(err){feedback(err.message,true);}};
+
+let bookingState=null, slotRequest=0;
+const bookingDialog=$('booking-dialog'), bookingForm=$('internal-booking-form');
+const bookingFields=bookingForm.elements;
+function bucharestLocal(instant=new Date()){
+ return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Bucharest',year:'numeric',month:'2-digit',
+   day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(instant).replace(' ','T');
+}
+function nextBookingTime(day){
+ const now=new Date(), next=new Date(Math.ceil((now.getTime()+60000)/1800000)*1800000);
+ const local=bucharestLocal(next);
+ return day&&day>local.slice(0,10)?day+'T09:00':local;
+}
+function bookingTeams(selected=''){
+ const active=data.teams.filter(t=>t.active);
+ bookingFields.team_id.replaceChildren(new Option('Alege echipa',''),...active.map(t=>new Option(t.name,t.id)));
+ if(active.some(t=>t.id===selected))bookingFields.team_id.value=selected;
+ $('booking-add-team').hidden=!permissions.has('teams.manage');
+}
+async function openBooking(existing=null){
+ const services=await api('public/services');
+ bookingState=existing;slotRequest++;
+ bookingForm.reset();$('booking-error').textContent='';$('booking-team-form').hidden=true;$('booking-team-form').reset();
+ $('booking-dialog-title').textContent=existing?'Programează solicitarea':'Solicitare nouă';
+ $('booking-intake').hidden=!!existing;$('booking-intake').disabled=!!existing;
+ $('booking-summary').hidden=!existing;
+ $('booking-summary').textContent=existing?existing.name+' · '+existing.service_name+' × '+existing.quantity+' · '+existing.city:'';
+ bookingFields.customer_id.replaceChildren(new Option('Client nou',''),...data.customers.map(c=>new Option(c.name+' · '+c.phone,c.id)));
+ bookingFields.service_code.replaceChildren(new Option('Alege serviciul',''),...services.map(x=>new Option(x.name,x.code)));
+ if(existing){bookingFields.service_code.value=existing.service_code;bookingFields.quantity.value=existing.quantity;}
+ const today=bucharestLocal().slice(0,10);
+ const calendarDay=document.querySelector('[data-tab=calendar]').getAttribute('aria-current')==='page'?$('calendar-date').value:'';
+ const preferred=existing&&existing.preferred_date>=today?existing.preferred_date:calendarDay>=today?calendarDay:today;
+ bookingFields.preferred_date.min=today;bookingFields.preferred_date.value=preferred;
+ bookingFields.starts_local.value=nextBookingTime(preferred);
+ bookingFields.team_id.required=false;
+ bookingFields.starts_local.required=false;
+ $('booking-schedule').hidden=!permissions.has('bookings.confirm');
+ $('booking-schedule').disabled=!permissions.has('bookings.confirm');
+ $('booking-pending').hidden=!!existing||!permissions.has('bookings.create');
+ $('booking-confirm').hidden=!permissions.has('bookings.confirm');
+ bookingTeams();
+ if(!bookingDialog.open)bookingDialog.showModal();
+ await loadBookingSlots();
+}
+async function loadBookingSlots(){
+ const token=++slotRequest, code=bookingFields.service_code.value;
+ const day=bookingFields.starts_local.value.slice(0,10)||bookingFields.preferred_date.value;
+ const quantity=Number(bookingFields.quantity.value);
+ const list=$('booking-slots');
+ list.replaceChildren(new Option('Alege un interval sau completează manual',''));
+ if(!code||!day||!quantity||!permissions.has('bookings.confirm'))return;
+ try{
+  const result=await api('scheduling/availability?'+new URLSearchParams({date:day,service_code:code,quantity}));
+  if(token!==slotRequest)return;
+  for(const slot of result.slots){
+   const label=slot.starts_local.replace('T',' ')+' · '+slot.team_name;
+   list.append(new Option(label,slot.team_id+'|'+slot.starts_local));
+  }
+  if(!result.slots.length)list.options[0].textContent='Niciun interval sugerat în această zi';
+ }catch(err){if(token===slotRequest)$('booking-error').textContent=err.message;}
+}
+$('new-request').addEventListener('click',()=>openBooking().catch(err=>feedback(err.message,true)));
+$('booking-close').addEventListener('click',()=>bookingDialog.close());
+bookingDialog.addEventListener('close',()=>{bookingState=null;slotRequest++;});
+bookingFields.customer_id.addEventListener('change',async()=>{
+ const id=bookingFields.customer_id.value;
+ for(const key of ['name','phone','email','city','address'])bookingFields[key].value='';
+ if(!id)return;
+ try{
+  const c=await api('customer-records/'+id);
+  if(bookingFields.customer_id.value!==id)return;
+  bookingFields.name.value=c.name;bookingFields.phone.value=c.phone;bookingFields.email.value=c.email||'';
+  if(c.addresses.length){bookingFields.city.value=c.addresses[0].city;bookingFields.address.value=c.addresses[0].address;}
+ }catch(err){$('booking-error').textContent=err.message;}
+});
+bookingFields.service_code.addEventListener('change',loadBookingSlots);
+bookingFields.quantity.addEventListener('change',loadBookingSlots);
+bookingFields.starts_local.addEventListener('change',loadBookingSlots);
+bookingFields.preferred_date.addEventListener('change',()=>{
+ if(bookingFields.preferred_date.value)bookingFields.starts_local.value=nextBookingTime(bookingFields.preferred_date.value);
+ loadBookingSlots();
+});
+$('booking-slots').addEventListener('change',e=>{
+ if(!e.target.value)return;
+ const [team,local]=e.target.value.split('|');bookingFields.team_id.value=team;bookingFields.starts_local.value=local;
+});
+$('booking-add-team').addEventListener('click',()=>{$('booking-team-form').hidden=false;$('booking-team-form').elements.name.focus();});
+$('booking-team-form').addEventListener('submit',async e=>{
+ e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;
+ try{
+  const team=await api('teams','POST',{name:e.target.elements.name.value});
+  data.teams.push(team);bookingTeams(team.id);e.target.reset();e.target.hidden=true;
+  $('booking-error').textContent='';await loadBookingSlots();
+ }catch(err){$('booking-error').textContent=err.message;}finally{button.disabled=false;}
+});
+bookingForm.addEventListener('submit',async e=>{
+ e.preventDefault();const action=e.submitter?.value||'schedule', existing=bookingState;
+ const buttons=[$('booking-pending'),$('booking-confirm')];buttons.forEach(b=>b.disabled=true);
+ $('booking-error').textContent='';
+ try{
+  const schedule={team_id:bookingFields.team_id.value,starts_local:bookingFields.starts_local.value};
+  if(action==='schedule'&&(!schedule.team_id||!schedule.starts_local))throw Error('Alege echipa și ora programării.');
+  if(existing){
+   await api('bookings/'+existing.id+'/schedule','POST',schedule);
+  }else{
+   const f=bookingFields;
+   const booking={customer_id:f.customer_id.value||null,name:f.name.value,phone:f.phone.value,
+    email:f.email.value||null,city:f.city.value,address:f.address.value,service_code:f.service_code.value,
+    quantity:Number(f.quantity.value),preferred_date:action==='schedule'?schedule.starts_local.slice(0,10):f.preferred_date.value,
+    notes:f.notes.value};
+   if(action==='schedule')await api('bookings/schedule','POST',{booking,schedule});
+   else await api('bookings','POST',booking);
+  }
+  bookingDialog.close();
+  if(action==='schedule')$('calendar-date').value=schedule.starts_local.slice(0,10);
+  await refresh();
+  document.querySelector('[data-tab='+ (action==='schedule'?'calendar':'requests') +']').click();
+  feedback(action==='schedule'?'Programare confirmată.':'Solicitare salvată în așteptare.');
+ }catch(err){$('booking-error').textContent=err.message;}
+ finally{buttons.forEach(b=>b.disabled=false);}
+});

@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .access import GRANTS, Role, permits
 from .identity import IdentityStore
-from .models import Booking, Confirmation, Team, BUCHAREST, Name, Phone, Address
+from .models import Booking, Confirmation, InternalBooking, LocalSchedule, BookingSchedule, Team, BUCHAREST, Name, Phone, Address
 from .operations import Operations
 from .fieldwork import Fieldwork
 from .photos import Photos, MAX_BYTES
@@ -341,6 +341,22 @@ def create_app(store=None, identity=None, bootstrap=True):
     def bookings(actor=Depends(require("bookings.read"))):
         return db.bookings()
 
+    @app.post("/api/v1/bookings", status_code=201, dependencies=guard)
+    def create_internal_booking(payload: InternalBooking, actor=Depends(require("bookings.create"))):
+        return db.create_booking(payload, actor)
+
+    @app.post("/api/v1/bookings/schedule", status_code=201, dependencies=guard)
+    def create_scheduled_booking(payload: BookingSchedule, actor=Depends(require("bookings.confirm")),
+                                 creator=Depends(require("bookings.create"))):
+        confirmation = payload.schedule.confirmation()
+        return db.create_and_schedule(payload.booking, confirmation, actor)
+
+    @app.get("/api/v1/scheduling/availability")
+    def scheduling_availability(day: date = Query(alias="date"),
+            service_code: str = Query(min_length=1, max_length=40),
+            quantity: int = Query(default=1, ge=1, le=10), actor=Depends(require("bookings.confirm"))):
+        return db.availability(day, service_code, quantity)
+
     @app.get("/api/v1/teams")
     def teams(actor=Depends(require("teams.read"))):
         return db.teams()
@@ -360,6 +376,10 @@ def create_app(store=None, identity=None, bootstrap=True):
     @app.post("/api/v1/bookings/{booking_id}/confirm", status_code=201, dependencies=guard)
     def confirm(booking_id: UUID, payload: Confirmation, actor=Depends(require("bookings.confirm"))):
         return db.confirm(booking_id, payload, actor)
+
+    @app.post("/api/v1/bookings/{booking_id}/schedule", status_code=201, dependencies=guard)
+    def schedule_existing(booking_id: UUID, payload: LocalSchedule, actor=Depends(require("bookings.confirm"))):
+        return db.confirm(booking_id, payload.confirmation(), actor)
 
     @app.get("/api/v1/customer-records")
     def customer_records(q: str = Query("", max_length=120), offset: int = Query(0, ge=0),

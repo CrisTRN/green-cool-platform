@@ -112,3 +112,11 @@
 - Testele acoperă restaurarea selectivă, respingerea unei configurații de conectare moștenite și retenția cu confirmare. Se păstrează ultimul backup și fișierele care nu sunt arhive.
 - Restaurarea selectivă necesită verificarea manuală a indexurilor și constrângerilor. Nu s-au adăugat migrații.
 - Validarea Docker, build-urile native, integrarea SAGA reală și constatarea Pillow rămân deschise.
+
+## Programări interne
+
+- Formular CRM pentru solicitări noi, programare directă și confirmarea solicitărilor existente.
+- Alegerea echipei și a intervalului, sugestii de disponibilitate și creare de echipă din formular pentru administrator.
+- Ora este interpretată în Europe/Bucharest. Intervalele ambigue la schimbarea orei sunt respinse.
+- Migrația 19 permite asocierea clientului existent. Crearea și programarea directă sunt atomice.
+- Testele PostgreSQL și Chrome au verificat fluxul, conflictele și calendarul pe date fictive.

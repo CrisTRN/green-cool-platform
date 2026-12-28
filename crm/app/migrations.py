@@ -592,6 +592,11 @@ CREATE TABLE privacy_requests (
 );
 """)]
 
+MIGRATIONS += [(19, """
+ALTER TABLE booking_requests ADD COLUMN customer_id uuid REFERENCES customers(id);
+CREATE INDEX booking_requests_customer_idx ON booking_requests(customer_id);
+""")]
+
 
 def migrate(conn):
     conn.execute('SELECT pg_advisory_xact_lock(20930401)')

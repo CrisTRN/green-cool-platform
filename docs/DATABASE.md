@@ -35,3 +35,7 @@ Sesiuni GPS, puncte, propuneri de traseu, notificări și simulări.
 ## Migrațiile 17–18
 
 Adaugă MFA și cereri de confidențialitate.
+
+## Migrația 19
+
+Asociază opțional solicitarea cu un client existent. Confirmarea reutilizează clientul și adresa identică, dacă există.

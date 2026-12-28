@@ -13,7 +13,7 @@ class Role(str, Enum):
     ACCOUNTANT = "accountant"
 
 
-OPERATIONS = frozenset({"bookings.read", "bookings.confirm", "teams.read",
+OPERATIONS = frozenset({"bookings.read", "bookings.create", "bookings.confirm", "teams.read",
                         "teams.manage", "customers.read", "customers.manage", "customers.export",
                         "appointments.read", "jobs.read", "jobs.manage", "jobs.verify", "quotes.read", "quotes.manage", "documents.read", "documents.generate", "partners.read", "partners.export"})
 GRANTS = {

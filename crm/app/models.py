@@ -55,6 +55,34 @@ class Confirmation(StrictModel):
             raise ValueError('Programarea trebuie să fie în viitor.')
         return value
 
+class InternalBooking(Booking):
+    customer_id: Optional[UUID] = None
+
+
+class LocalSchedule(StrictModel):
+    team_id: UUID
+    starts_local: datetime
+
+    def confirmation(self):
+        from datetime import timezone
+        local = self.starts_local
+        if local.tzinfo is not None:
+            raise ValueError("Introdu ora locală fără offset, în Europe/Bucharest.")
+        candidates = []
+        for fold in (0, 1):
+            candidate = local.replace(tzinfo=BUCHAREST, fold=fold)
+            back = candidate.astimezone(timezone.utc).astimezone(BUCHAREST)
+            if back.replace(tzinfo=None) == local:
+                candidates.append(candidate)
+        if not candidates or len({c.utcoffset() for c in candidates}) > 1:
+            raise ValueError("Ora nu este unică din cauza schimbării orei. Alege alt interval.")
+        return Confirmation(team_id=self.team_id, starts_at=candidates[0])
+
+
+class BookingSchedule(StrictModel):
+    booking: InternalBooking
+    schedule: LocalSchedule
+
 
 def end_at(start: datetime, duration_minutes: int, quantity: int) -> datetime:
     from datetime import timezone

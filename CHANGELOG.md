@@ -64,3 +64,9 @@
 
 - Izolarea parametrilor de restaurare și validarea numelui bazei țintă.
 - Teste pentru restaurare selectivă și retenția backupurilor.
+
+## Programări interne
+
+- Creare și confirmare din CRM, sugestii de disponibilitate și alegerea echipei.
+- Programare în fusul București, asociere cu un client existent și verificarea suprapunerilor.
+- Migrația 19 și teste PostgreSQL/Chrome pentru fluxul complet.

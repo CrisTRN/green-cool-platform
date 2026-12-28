@@ -47,3 +47,16 @@
  .toolbar-actions{margin-left:0}
 }
 @media(max-width:480px){.workspace-toolbar{gap:10px}.workspace-toolbar .eyebrow{font-size:10px}.workspace-toolbar h1{font-size:22px}.toolbar-actions{width:100%}.crm-app > header .tag{display:none}}
+
+#booking-dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line);border-radius:14px;padding:24px;color:var(--ink);background:var(--white)}
+#booking-dialog::backdrop{background:#071d2c99}
+.dialog-heading,.dialog-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dialog-heading{margin-bottom:16px}
+.dialog-heading h2{margin:0}
+.dialog-actions{justify-content:flex-end}
+#booking-dialog fieldset{min-width:0;margin:0;padding:14px}
+#booking-dialog fieldset > *+*{margin-top:12px}
+#booking-error:empty{display:none}
+#booking-team-form{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+:root[data-theme=dark] #booking-dialog input,:root[data-theme=dark] #booking-dialog select,:root[data-theme=dark] #booking-dialog textarea{background:var(--pale);color:var(--ink)}
+@media(max-width:600px){#booking-dialog{padding:14px}.dialog-actions button{flex:1}}

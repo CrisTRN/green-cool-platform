@@ -8,7 +8,7 @@
 <div class="workspace-toolbar">
 <button id="menu-toggle" class="secondary" type="button" aria-controls="crm-sidebar" aria-expanded="false">Meniu</button>
 <div><p class="eyebrow">GREEN COOL PLATFORM</p><h1 id="page-title">Panou general</h1></div>
-<div class="toolbar-actions"><a id="new-request" class="button" href="/programare" target="_blank" rel="noopener">+ Solicitare nouă</a><button id="refresh" class="secondary" type="button">Actualizează</button></div>
+<div class="toolbar-actions"><button id="new-request" type="button">+ Solicitare nouă</button><button id="refresh" class="secondary" type="button">Actualizează</button></div>
 </div>
 <p id="status" role="status" class="status"></p>
 <section id="dashboard" class="view">
@@ -169,4 +169,41 @@
 <div id="mfa-secret"></div><form id="mfa-confirm" hidden><label>Cod din aplicație<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Confirmă MFA</button></form>
 <form id="mfa-disable" hidden><label>Parolă<input name="password" type="password" required></label><label>Cod<input name="code" required></label><button>Dezactivează MFA</button></form>
 </section>
-</div></section></main><footer>Green Cool · CRM intern · Nu introduce date reale în DEV</footer></body></html>
+</div></section>
+<dialog id="booking-dialog" aria-labelledby="booking-dialog-title">
+<div class="dialog-heading"><div><p class="eyebrow">Dispecerat</p><h2 id="booking-dialog-title">Solicitare nouă</h2></div>
+<button id="booking-close" class="secondary" type="button" aria-label="Închide">Închide</button></div>
+<form id="internal-booking-form">
+<fieldset id="booking-intake"><legend>Date solicitare</legend>
+<label>Client existent<select name="customer_id"><option value="">Client nou</option></select></label>
+<div class="form-grid">
+<label>Nume client<input name="name" required minlength="2" maxlength="120"></label>
+<label>Telefon<input name="phone" type="tel" required minlength="7" maxlength="24"></label>
+<label>Email opțional<input name="email" type="email" maxlength="254"></label>
+<label>Localitate<input name="city" required minlength="2" maxlength="120"></label>
+<label>Adresă<input name="address" required minlength="5" maxlength="300"></label>
+<label>Serviciu<select name="service_code" required></select></label>
+<label>Număr aparate<input name="quantity" type="number" min="1" max="10" value="1" required></label>
+<label>Data preferată<input name="preferred_date" type="date" required></label>
+</div><label>Observații<textarea name="notes" maxlength="1000"></textarea></label>
+</fieldset>
+<fieldset id="booking-schedule"><legend>Programare</legend>
+<p id="booking-summary" class="muted" hidden></p>
+<div class="form-grid">
+<label>Echipă<select name="team_id"></select></label>
+<label>Data și ora, București<input name="starts_local" type="datetime-local"></label>
+</div>
+<label>Intervale disponibile sugerate<select id="booking-slots"><option value="">Alege un interval sau completează manual</option></select></label>
+<button id="booking-add-team" class="secondary" type="button" hidden>Adaugă o echipă</button>
+<p class="muted">Sugestiile acoperă 08:00–18:00. Poți introduce manual altă oră. Conflictele sunt verificate la confirmare.</p>
+</fieldset>
+<p id="booking-error" role="alert" class="error"></p>
+<div class="dialog-actions">
+<button id="booking-pending" class="secondary" type="submit" value="pending">Salvează solicitarea</button>
+<button id="booking-confirm" type="submit" value="schedule">Confirmă programarea</button>
+</div>
+</form>
+<form id="booking-team-form" hidden><label>Echipă nouă<input name="name" required minlength="2" maxlength="120"></label>
+<button class="secondary" type="submit">Adaugă echipă</button></form>
+</dialog>
+</main><footer>Green Cool · CRM intern · Nu introduce date reale în DEV</footer></body></html>

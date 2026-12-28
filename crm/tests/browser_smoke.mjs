@@ -65,13 +65,45 @@ try {
     const f=card.querySelector('form');f.querySelector('input').value='Administrator modificat';f.requestSubmit();return true;})()`);
   await until(()=>evaluate("document.querySelector('#users-list').textContent.includes('Administrator modificat')"),'editare cont propriu');
   if(!await evaluate("fetch('/api/v1/session').then(r=>r.ok)"))throw Error('Sesiunea proprie a fost revocată.');
+  // Creare și programare directă prin interfață, inclusiv echipă nouă.
+  await evaluate("document.querySelector('[data-tab=dashboard]').click();document.querySelector('#new-request').click();true");
+  await until(()=>evaluate("document.querySelector('#booking-dialog').open"),'formular programare');
+  const teamName='Echipa UI '+testUser, clientName='Client UI '+testUser;
+  await evaluate(`(()=>{document.querySelector('#booking-add-team').click();
+    const f=document.querySelector('#booking-team-form');f.elements.name.value=${JSON.stringify(teamName)};f.requestSubmit();return true;})()`);
+  await until(()=>evaluate(`document.querySelector('[name=team_id]').selectedOptions[0]?.textContent===${JSON.stringify(teamName)}`),'creare echipă');
+  await evaluate(`(()=>{const f=document.querySelector('#internal-booking-form'),e=f.elements;
+    e.name.value=${JSON.stringify(clientName)};e.phone.value='0700000000';e.city.value='Oradea';
+    e.address.value='Adresă fictivă 10';e.service_code.value='SERVICE';
+    e.starts_local.value=bucharestTestDay()+'T10:00';e.service_code.dispatchEvent(new Event('change'));
+    function bucharestTestDay(){return bucharestLocal(new Date(Date.now()+3*86400000)).slice(0,10);}
+    f.requestSubmit(document.querySelector('#booking-confirm'));return true;})()`);
+  await until(()=>evaluate("!document.querySelector('#booking-dialog').open && document.querySelector('#calendar').hidden===false"),'confirmare programare');
+  await until(()=>evaluate(`document.querySelector('#calendar-list').textContent.includes(${JSON.stringify(clientName)})`),'programare în calendar');
+  // Solicitarea în așteptare poate fi confirmată ulterior.
+  await evaluate("document.querySelector('[data-tab=requests]').click();document.querySelector('#new-request').click();true");
+  await until(()=>evaluate("document.querySelector('#booking-dialog').open"),'solicitare nouă');
+  const pendingName='Solicitare UI '+testUser;
+  await evaluate(`(()=>{const f=document.querySelector('#internal-booking-form'),e=f.elements;
+    e.name.value=${JSON.stringify(pendingName)};e.phone.value='0700000001';e.city.value='Oradea';
+    e.address.value='Adresă fictivă 11';e.service_code.value='SERVICE';
+    e.team_id.value='';e.starts_local.value='';f.requestSubmit(document.querySelector('#booking-pending'));return true;})()`);
+  await until(()=>evaluate(`!document.querySelector('#booking-dialog').open && document.querySelector('#requests-list').textContent.includes(${JSON.stringify(pendingName)})`),'salvare solicitare');
+  await evaluate(`(()=>{const card=[...document.querySelectorAll('#requests-list article')].find(x=>x.textContent.includes(${JSON.stringify(pendingName)}));
+    card.querySelector('button:not(.secondary)').click();return true;})()`);
+  await until(()=>evaluate("document.querySelector('#booking-dialog').open"),'programare solicitare existentă');
+  await evaluate(`(()=>{const f=document.querySelector('#internal-booking-form'),e=f.elements;
+    e.team_id.value=[...e.team_id.options].find(o=>o.textContent===${JSON.stringify(teamName)}).value;
+    e.starts_local.value=bucharestLocal(new Date(Date.now()+3*86400000)).slice(0,10)+'T11:00';
+    f.requestSubmit(document.querySelector('#booking-confirm'));return true;})()`);
+  await until(()=>evaluate("!document.querySelector('#booking-dialog').open && document.querySelector('#calendar').hidden===false"),'confirmare solicitare existentă');
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
   if(!await evaluate("getComputedStyle(document.querySelector('.sidebar')).display==='none'"))throw Error('Meniu mobil vizibil implicit.');
   await evaluate("document.querySelector('#menu-toggle').click();true");
   if(!await evaluate("getComputedStyle(document.querySelector('.sidebar')).display!=='none'"))throw Error('Meniu mobil inaccesibil.');
   await evaluate("document.querySelector('[data-tab=dashboard]').click();true");
   if(!await evaluate("getComputedStyle(document.querySelector('.sidebar')).display==='none'"))throw Error('Meniu mobil nu s-a închis.');
-  console.log('OK: autentificare, creare/editare, sesiune proprie și navigare desktop/mobil.');
+  console.log('OK: utilizatori, programare directă și existentă, calendar și navigare desktop/mobil.');
 } finally {
   socket?.close();chrome.kill();
   await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});
