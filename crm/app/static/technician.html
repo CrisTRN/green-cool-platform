@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GREEN COOL · Portal tehnician</title><link rel="manifest" href="/static/technician.webmanifest">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/technician.css">
+<script src="/static/technician.js" defer></script></head><body>
+<header><img class="logo" src="/static/branding/logo-color.svg" alt="Green Cool"><div class="head-right"><span class="tag">Portal teren DEV</span><button id="leave" hidden>Deconectare</button></div></header>
+<main><p id="portal-status" role="status" class="status"></p>
+<section id="portal-login" class="panel login"><h1>Portal tehnician</h1><form id="portal-login-form">
+<label>Utilizator<input name="username" autocomplete="username" required></label>
+<label>Parolă<input name="password" type="password" autocomplete="current-password" required></label><label>Cod MFA sau recuperare<input name="otp" autocomplete="one-time-code"></label><button>Conectare</button></form></section>
+<section id="portal-work" hidden><div class="top"><div><p class="eyebrow">Activitate pe teren</p><h1>Lucrările mele</h1></div><button id="reload" class="secondary">Actualizează</button></div>
+<label>Filtrează data<input id="portal-date" type="date"></label><button id="all-dates" class="secondary">Toate datele</button>
+<div id="portal-jobs" class="items"></div><section id="portal-detail" class="panel" hidden></section>
+<details class="panel"><summary>Foaie de parcurs</summary>
+<form id="journey-start"><label>Autoutilitară<select name="vehicle_code" required></select></label>
+<label>Kilometraj plecare<input name="odometer_start" type="number" min="0" step="0.1" required></label>
+<label>Plecare<input name="departure"></label><label>Scop<input name="purpose"></label><button>Pornește foaia</button></form>
+<div id="my-journeys" class="items"></div></details>
+<details class="panel"><summary>Pontaj personal</summary><div id="portal-time" class="items"></div></details></section></main>
+<footer>GREEN COOL · Date disponibile numai în sesiunea autentificată</footer></body></html>

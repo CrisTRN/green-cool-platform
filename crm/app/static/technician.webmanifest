@@ -1,0 +1,14 @@
+{
+  "name": "GREEN COOL Portal tehnician",
+  "short_name": "GREEN COOL",
+  "start_url": "/tehnician/",
+  "scope": "/tehnician/",
+  "display": "standalone",
+  "background_color": "#f1f7f8",
+  "theme_color": "#2e7d32",
+  "lang": "ro",
+  "icons": [
+    {"src": "/static/technician-icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/technician-icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

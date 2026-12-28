@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+psycopg[binary]
+tzdata
+openpyxl
+reportlab
+pillow
+python-docx
+pypdf
+cryptography

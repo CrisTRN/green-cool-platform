@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Green Cool | CRM</title><link rel="stylesheet" href="/static/style.css"><script src="/static/app.js" defer></script></head>
+<body><header><img src="/static/branding/logo-color.svg" alt="Green Cool" class="logo"><div class="head-right"><span class="tag">DEV · date fictive</span><a href="/tehnician/">Portal teren</a><button id="theme" class="secondary" type="button">Mod întunecat</button><button id="logout" class="secondary" hidden>Deconectare</button></div></header>
+<main>
+<section id="login" class="login panel"><h1>Dispecerat Green Cool</h1><p>Autentifică-te în mediul de testare.</p><form id="login-form"><label>Utilizator<input name="username" autocomplete="username" value="admin" required></label><label>Parolă<input name="password" type="password" autocomplete="current-password" required></label><label>Cod MFA sau recuperare<input name="otp" autocomplete="one-time-code"></label><button>Conectare</button><p class="error" id="login-error" role="alert"></p></form></section>
+<section id="workspace" hidden><div class="top"><div><p class="eyebrow">Management operațional</p><h1>Dispecerat</h1></div><a class="button" href="/programare" target="_blank" rel="noopener">+ Solicitare nouă</a></div>
+<div class="stats"><article><span>Solicitări în așteptare</span><strong id="stat-pending">—</strong></article><article><span>Programări confirmate</span><strong id="stat-confirmed">—</strong></article><article><span>Echipe active</span><strong id="stat-teams">—</strong></article><article><span>Fișe clienți</span><strong id="stat-customers">—</strong></article></div>
+<nav aria-label="Module CRM"><button data-tab="requests" aria-current="page">Solicitări</button><button data-tab="calendar">Calendar</button><button data-tab="customers">Clienți</button><button data-tab="teams">Echipe</button><button data-tab="assets" id="assets-tab" hidden>Echipamente</button><button data-tab="exports" id="exports-tab" hidden>Exporturi</button><button data-tab="privacy" id="privacy-tab" hidden>Confidențialitate</button><button data-tab="notifications" id="notifications-tab">Notificări</button><button data-tab="routes" id="routes-tab" hidden>Planificare trasee</button><button data-tab="saga" id="saga-tab" hidden>SAGA WEB DEV</button><button data-tab="profit" id="profit-tab" hidden>Profitabilitate</button><button data-tab="resources" id="resources-tab" hidden>Flotă și resurse</button><button data-tab="partners" id="partners-tab" hidden>Parteneri</button><button data-tab="documents" id="documents-tab" hidden>Documente</button><button data-tab="stock" id="stock-tab" hidden>Stocuri</button><button data-tab="purchases" id="purchases-tab" hidden>Achiziții</button><button data-tab="jobs" id="jobs-tab">Lucrări</button><button data-tab="overview" id="overview-tab">Indicatori</button><button data-tab="rules" id="rules-tab" hidden>Cerințe servicii</button><button data-tab="users" id="users-tab" hidden>Utilizatori</button><button data-tab="account">Cont</button><button id="refresh" class="secondary">Actualizează</button></nav><p id="status" role="status" class="status"></p>
+<section id="requests" class="panel view"><h2>Solicitări de programare</h2><p class="muted">Confirmarea și alocarea sunt realizate manual de dispecer.</p><div id="requests-list" class="items"></div></section>
+<section id="calendar" class="panel view" hidden><div class="sectionhead"><h2>Calendar echipe</h2><label>Interval<select id="calendar-mode"><option value="day">Zi</option><option value="week">Săptămână</option><option value="month">Lună</option></select></label><label>Data<input id="calendar-date" type="date"></label></div><div id="calendar-list" class="items"></div></section>
+<section id="customers" class="panel view" hidden><h2>Clienți</h2>
+<form id="customer-search" class="inline"><label>Caută nume sau telefon<input name="q"></label><button>Caută</button></form>
+<div id="customer-export" hidden><a href="/api/v1/reports/customers?format=csv">Export CSV</a> · <a href="/api/v1/reports/customers?format=xlsx">Export Excel</a></div>
+<form id="customer-form"><h3>Client nou</h3><div class="form-grid"><label>Nume<input name="name" required minlength="2"></label><label>Telefon<input name="phone" required type="tel"></label><label>Tip<select name="kind"><option value="unknown">Nespecificat</option><option value="person">Persoană fizică</option><option value="company">Persoană juridică</option></select></label><label>Email<input name="email" type="email"></label></div><button>Adaugă client</button></form><div id="customers-list" class="items"></div></section>
+<section id="teams" class="panel view" hidden><h2>Echipe</h2><form id="team-form" class="inline"><label>Nume echipă<input name="name" maxlength="120" required placeholder="Echipa 1"></label><button>Adaugă echipă</button></form><div id="teams-list" class="items"></div></section>
+<section id="assets" class="panel view" hidden><h2>Echipamente și mentenanță</h2>
+<div id="asset-forms"></div><div id="asset-detail"></div><div id="asset-list" class="items"></div>
+<h3>Contracte și alerte</h3><div id="service-list" class="items"></div></section>
+<section id="exports" class="panel view" hidden><h2>Rapoarte</h2>
+<form id="export-form"><label>Raport<select name="kind" required></select></label>
+<label>De la<input name="start" type="date" required></label><label>Până la<input name="end" type="date" required></label>
+<label>Format<select name="format"><option value="pdf">PDF</option><option value="xlsx">Excel</option><option value="csv">CSV</option></select></label><button>Descarcă</button></form></section>
+<section id="privacy" class="panel view" hidden><h2>Solicitări privind datele personale</h2>
+<form id="privacy-form"><label>Client<select name="customer" required></select></label>
+<label>Tip<select name="kind"><option value="access">Acces</option><option value="deletion">Ștergere</option><option value="correction">Corectare</option></select></label>
+<label>Observații<textarea name="notes" required></textarea></label><button>Înregistrează cererea</button></form>
+<label>Client pentru export<select id="privacy-customer"></select></label><button id="privacy-export">Descarcă pentru verificare</button>
+<form id="retention-form"><label>Prag zile pentru verificarea retenției<input name="days" type="number" min="1" max="36500" required></label><button>Verifică numărul de înregistrări</button></form>
+<div id="privacy-list" class="items"></div></section>
+<section id="notifications" class="panel view" hidden><h2>Notificări interne</h2><div id="notifications-list" class="items"></div></section>
+<section id="routes" class="panel view" hidden><h2>Planificare trasee</h2>
+<p>Selectează lucrările și echipele. Duratele de deplasare sunt introduse de dispecer. Propunerile necesită confirmare.</p>
+<form id="route-form"><label>De la<input name="start" type="datetime-local" required></label>
+<label>Până la<input name="end" type="datetime-local" required></label><div id="route-selection"></div>
+<button type="button" class="secondary" id="route-matrix-build">Construiește tabelul de durate</button>
+<div id="route-matrix"></div><button>Calculează propunerea</button></form>
+<div id="route-list" class="items"></div></section>
+<section id="saga" class="panel view" hidden><h2>SAGA WEB · simulator DEV</h2>
+<p>Exporturile necesită verificarea contabilului. Nicio transmitere către SAGA nu este activă.</p>
+<form id="saga-form"><label>Deviz final<select name="quote_id" required></select></label>
+<label>Referință DEV<input name="reference" pattern="DEV-[A-Za-z0-9_-]+" required></label>
+<label>Data documentului<input name="document_date" type="date" required></label><label>Scadență<input name="due_date" type="date" required></label>
+<label>Unitate pentru toate pozițiile<input name="unit" required maxlength="12"></label>
+<div id="fiscal-parties" class="form-grid"></div>
+<label class="consent"><input name="reverse_charge" type="checkbox">Taxare inversă</label>
+<label class="consent"><input name="vat_on_receipt" type="checkbox">TVA la încasare</label>
+<button>Pregătește export DEV</button></form>
+<div id="saga-list" class="items"></div></section>
+<section id="profit" class="panel view" hidden><h2>Profitabilitate operațională</h2>
+<form id="profit-filter"><label>De la<input name="start" type="date" required></label><label>Până la<input name="end" type="date" required></label>
+<label>Grupare<select name="group"><option value="job">Lucrare</option><option value="customer">Client</option><option value="service">Serviciu</option><option value="partner">Partener</option><option value="team">Echipă</option><option value="period">Lună</option></select></label><button>Calculează</button></form>
+<p>Indicator operațional. Marja rămâne necalculată când lipsesc costuri sau venituri.</p><div id="profit-list" class="items"></div>
+<form id="direct-cost-form"><h3>Cost direct</h3><label>Lucrare<select name="job" required></select></label>
+<label>Tip<select name="kind"><option value="subcontract">Subcontractare</option><option value="transport">Transport manual</option><option value="other">Altele</option></select></label>
+<label>Sumă RON<input name="amount" type="number" min="0" step="0.01" required></label><label>Motiv<input name="reason" required></label><button>Adaugă</button></form></section>
+<section id="resources" class="panel view" hidden><h2>Flotă și resurse</h2>
+<div id="fleet-summary" class="items"></div>
+<form id="vehicle-form"><h3>Autoutilitară</h3><div class="form-grid">
+<label>Cod<input name="code" required></label><label>Locație stoc<input name="stock_location"></label>
+<label>Număr<input name="plate"></label><label>VIN<input name="vin"></label><label>Marcă<input name="make"></label><label>Model<input name="model"></label><label>Cost RON/km<input name="cost_per_km" type="number" min="0" step="0.01"></label>
+</div><button>Salvează autoutilitara</button></form>
+<form id="vehicle-record-form"><h3>Fișă flotă</h3><label>Autoutilitară<select name="vehicle" required></select></label>
+<label>Tip<select name="kind"><option value="rca">RCA</option><option value="casco">CASCO</option><option value="itp">ITP</option><option value="rovinieta">Rovinietă</option><option value="fuel">Combustibil</option><option value="service">Service</option><option value="repair">Reparație</option><option value="tires">Anvelope</option><option value="document">Document</option></select></label>
+<label>Data<input name="occurred_on" type="date" required></label><label>Expiră<input name="expires_on" type="date"></label>
+<label>Kilometraj<input name="odometer" type="number" min="0" step="0.1"></label><label>Cantitate<input name="quantity" type="number" min="0" step="0.001"></label>
+<label>Cost RON<input name="cost" type="number" min="0" step="0.01"></label><label>Observații<textarea name="notes"></textarea></label><button>Adaugă înregistrare</button></form>
+<form id="vehicle-assignment"><h3>Alocare la lucrare</h3><label>Lucrare<select name="job" required></select></label><label>Autoutilitară<select name="vehicle"></select></label><button>Salvează alocarea</button></form>
+<form id="manual-journey"><h3>Foaie de parcurs manuală</h3>
+<label>Autoutilitară<select name="vehicle_code" required></select></label><label>Șofer<select name="driver_id" required></select></label>
+<label>Plecare<input name="starts_at" type="datetime-local" required></label><label>Sosire<input name="ends_at" type="datetime-local" required></label>
+<label>Bord plecare<input name="odometer_start" type="number" min="0" step="0.1" required></label><label>Bord sosire<input name="odometer_end" type="number" min="0" step="0.1" required></label>
+<label>Origine<input name="departure"></label><label>Destinație<input name="arrival"></label><label>Traseu<input name="route"></label><label>Scop<input name="purpose"></label><button>Salvează foaia</button></form>
+<h3>Foi de parcurs</h3><div id="journeys-list" class="items"></div>
+<form id="tool-form"><h3>Sculă nouă</h3><label>Cod inventar<input name="inventory_code" required></label><label>Serie<input name="serial"></label><label>Marcă<input name="make"></label><label>Model<input name="model"></label><label>Locație<input name="location"></label><label>Stare<input name="condition"></label><label>Garanție până la<input name="warranty_until" type="date"></label><label>Valoare RON<input name="value" type="number" min="0" step="0.01"></label><button>Adaugă sculă</button></form>
+<div id="tools-list" class="items"></div>
+<form id="tool-event-form"><h3>Eveniment sculă</h3><label>Sculă<select name="tool" required></select></label><label>Tip<select name="kind"><option value="assign">Predare</option><option value="return">Returnare</option><option value="inspection">Inspecție</option><option value="calibration">Calibrare</option><option value="repair">Reparație</option><option value="maintenance">Mentenanță</option><option value="location">Locație</option></select></label>
+<label>Responsabil<select name="user_id"></select></label><label>Autoutilitară<select name="vehicle_code"></select></label><label>Locație<input name="location"></label><label>Observații<textarea name="notes"></textarea></label><button>Înregistrează</button></form>
+<div id="times-area"><h3>Pontaj</h3><form id="time-filter"><label>De la<input name="start" type="date" required></label><label>Până la<input name="end" type="date" required></label><button>Consultă</button></form><form id="employee-form"><h3>Profil angajat</h3><label>Angajat<select name="user" required></select></label><label>Competențe<input name="skills"></label>
+<label>Cost orar RON<input name="hourly_cost" type="number" min="0" step="0.01"></label><label>Echipe<select name="teams" multiple></select></label><button>Salvează profil</button></form>
+<form id="absence-form"><h3>Absență</h3><label>Angajat<select name="user" required></select></label><label>De la<input name="starts_at" type="datetime-local" required></label><label>Până la<input name="ends_at" type="datetime-local" required></label><label>Motiv<input name="reason" required></label><button>Înregistrează</button></form>
+<form id="correction-form"><h3>Corecție pontaj</h3><label>Interval<select name="interval" required></select></label><label>De la<input name="starts_at" type="datetime-local" required></label><label>Până la<input name="ends_at" type="datetime-local" required></label><label>Motiv<input name="reason" required></label><button>Salvează corecția</button></form>
+<div id="time-exports"></div><div id="times-list" class="items"></div></div>
+</section>
+<section id="partners" class="panel view" hidden><h2>Parteneri și subcontractori</h2>
+<form id="partner-form"><h3>Partener nou</h3><label>Nume<input name="name" required></label><label>Contact<input name="contact"></label>
+<label>Condiții de plată<input name="payment_terms"></label><label>Cerințe tehnice<textarea name="technical_terms"></textarea></label><button>Salvează partener</button></form>
+<label>Partener<select id="partner-select"></select></label><div id="partner-detail"></div>
+<form id="partner-job-form"><h3>Asociază lucrare</h3><label>Lucrare<select name="job" required></select></label><label>Referință comandă<input name="reference"></label><button>Asociază</button></form>
+<div id="partner-admin"><form id="contract-form"><h3>Contract</h3><label>Referință<input name="reference" required></label><label>Început<input name="starts_on" type="date"></label><label>Expirare<input name="ends_on" type="date"></label><label>Observații<textarea name="notes"></textarea></label><button>Adaugă contract</button></form>
+<form id="rate-form"><h3>Tarif negociat</h3><label>Serviciu<select name="service_code"></select></label><label>Tarif RON<input name="rate" type="number" min="0" step="0.01" required></label><button>Salvează tarif</button></form>
+<form id="partner-rule-form"><h3>Cerințe pe serviciu</h3><label>Serviciu<select name="service"></select></label><label>Tip<select name="kind"><option value="checklist">Checklist</option><option value="photo">Fotografie</option><option value="document">Document</option></select></label><label>Cod<input name="code" required></label><button>Adaugă în listă</button></form>
+<div id="partner-rules"></div><button id="save-partner-rules">Salvează cerințele serviciului</button>
+<form id="export-kinds-form"><h3>Conținut permis în dosarul extern</h3><label>Coduri separate prin virgulă<input name="kinds" placeholder="service,photo:after"></label><button>Salvează lista</button></form>
+<form id="template-upload"><h3>Încarcă șablon</h3><label>Fișier DOCX, XLSX sau PDF<input name="file" type="file" accept=".docx,.xlsx,.pdf" required></label><button>Încarcă</button></form>
+<form id="mapping-form"><h3>Editor de mapare</h3><label>Fișier<select name="file_id" required></select></label><label>Nume<input name="name" required></label><label>Cod document<input name="code" required></label><label>Versiune anterioară<select name="previous_id"></select></label><label>Mod<select name="mode"><option value="tokens">Marcaje DOCX / celule XLSX</option><option value="form">Formular PDF</option><option value="position">Poziții PDF</option></select></label>
+<div id="mapping-rows"></div><button id="add-mapping" type="button" class="secondary">Adaugă câmp</button><button>Salvează versiunea</button></form>
+</div></section>
+<section id="documents" class="panel view" hidden><h2>Devize și documente</h2>
+<form id="document-form"><h3>Generează document</h3><label>Lucrare<select name="job_id" required></select></label>
+<label>Tip<select name="kind"><option value="work_order">Ordin de lucru</option><option value="installation">Proces-verbal de montaj</option><option value="reception">Proces-verbal de recepție</option><option value="commissioning">Punere în funcțiune</option><option value="intervention">Fișă de intervenție</option><option value="service">Fișă de service</option><option value="cleaning">Fișă de igienizare</option></select></label><button>Generează PDF</button></form>
+<div id="quote-area"><h3>Deviz</h3><form id="quote-form">
+<label>Lucrare<select name="job_id" required></select></label>
+<label>Tip<select name="kind"><option value="offer">Ofertă</option><option value="estimate">Estimativ</option><option value="final">Final</option><option value="internal">Intern</option></select></label>
+<label>Versiune anterioară<select name="previous_id"></select></label>
+<label>Valabil până la<input name="valid_until" type="date"></label><label>Observații<textarea name="notes"></textarea></label>
+<div id="quote-lines"></div><button id="add-quote-line" type="button" class="secondary">Adaugă poziție</button>
+<button id="material-suggestions" type="button" class="secondary">Preia consumuri materiale</button><button>Salvează devizul și PDF</button></form>
+<label>Șablon<select id="template-select"></select></label><button id="use-template" class="secondary" type="button">Aplică șablonul</button>
+<label>Nume șablon<input id="template-name"></label><button id="save-template" class="secondary" type="button">Salvează ca șablon</button>
+<h3>Devize existente</h3><div id="quotes-list" class="items"></div>
+<div id="accept-area" hidden><h3>Înregistrează acceptarea</h3><p>Semnătura desenată pe ecran nu este semnătură electronică calificată.</p>
+<canvas id="signature" width="600" height="180" aria-label="Suprafață pentru semnătură"></canvas>
+<button id="clear-signature" class="secondary" type="button">Șterge desenul</button><button id="accept-quote" type="button">Confirmă acceptarea</button></div></div>
+<div id="prefix-area" hidden><h3>Numerotare</h3><div id="prefix-list"></div></div>
+<h3>Arhivă PDF</h3><div id="documents-list" class="items"></div></section>
+<section id="stock" class="panel view" hidden><h2>Gestiune stocuri</h2>
+<div id="stock-reports"><a href="/api/v1/reports/stock?format=csv">Export CSV</a> · <a href="/api/v1/reports/stock?format=xlsx">Export Excel</a></div>
+<div id="stock-balances" class="items"></div>
+<form id="product-form"><h3>Produs nou</h3><div class="form-grid">
+<label>SKU<input name="sku" required></label><label>Nume<input name="name" required></label>
+<label>Categorie<input name="category"></label><label>Unitate<input name="unit" required></label>
+<label>Cod de bare<input name="barcode"></label><label>Stoc minim<input name="minimum" type="number" min="0" step="0.001" value="0" required></label>
+<label>Preț vânzare RON<input name="sale_price" type="number" min="0" step="0.01"></label>
+<label>TVA %<input name="vat" type="number" min="0" max="100" step="0.01"></label></div>
+<label class="consent"><input name="serialized" type="checkbox"> Produs cu serie individuală</label><button>Adaugă produs</button></form>
+<form id="location-form"><h3>Locație nouă</h3><label>Cod<input name="code" required></label><label>Nume<input name="name" required></label><button>Adaugă locație</button></form>
+<form id="movement-form"><h3>Mișcare de stoc</h3><div class="form-grid">
+<label>Tip<select name="kind" required></select></label><label>Produs<select name="product_id" required></select></label>
+<label>Locație<select name="location" required></select></label><label>Destinație<select name="destination"></select></label>
+<label>Cantitate<input name="quantity" type="number" min="0" step="0.001" required></label>
+<label>Lucrare<select name="job_id"></select></label><label>Serie<input name="serial"></label>
+<label>Cost unitar recepție RON<input name="unit_cost" type="number" min="0" step="0.01"></label>
+<label>Linie comandă<input name="purchase_line_id"></label></div>
+<label>Motiv<input name="reason" maxlength="1000"></label><button>Înregistrează mișcarea</button></form>
+<h3>Istoric mișcări</h3><div id="stock-history" class="items"></div></section>
+<section id="purchases" class="panel view" hidden><h2>Furnizori și achiziții</h2>
+<form id="supplier-form"><label>Furnizor<input name="name" required></label><label>Contact<input name="contact"></label><label>Condiții comerciale<input name="terms"></label><button>Adaugă furnizor</button></form>
+<form id="order-form"><h3>Comandă de achiziție</h3><label>Furnizor<select name="supplier_id" required></select></label><label>Referință<input name="reference" required></label>
+<label>Data estimată<input name="expected_date" type="date"></label><div id="order-lines"></div><button id="add-order-line" type="button" class="secondary">Adaugă linie</button><button>Creează comanda</button></form>
+<div id="orders-list" class="items"></div></section>
+<section id="jobs" class="panel view" hidden><h2>Lucrări</h2><div id="jobs-list" class="items"></div><div id="job-detail"></div></section>
+<section id="overview" class="panel view" hidden><h2>Indicatori operaționali</h2>
+<form id="overview-form" class="inline"><label>De la<input name="start" type="date" required></label><label>Până la<input name="end" type="date" required></label><button>Calculează</button></form><div id="overview-list" class="stats"></div></section>
+<section id="rules" class="panel view" hidden><h2>Cerințe per serviciu</h2><label>Serviciu<select id="rule-service"></select></label>
+<form id="rule-form" class="inline"><label>Cod<input name="code" pattern="[a-zA-Z0-9_-]+" required></label><label>Tip<select name="kind"><option value="checklist">Checklist</option><option value="photo">Fotografie</option><option value="document">Document</option></select></label><button>Adaugă cerință</button></form><div id="rule-list"></div><button id="save-rules">Salvează cerințele</button></section>
+<section id="users" class="panel view" hidden><h2>Utilizatori</h2>
+<form id="user-form"><div class="form-grid"><label>Utilizator<input name="username" minlength="3" maxlength="64" required autocomplete="off"></label><label>Nume afișat<input name="display_name" maxlength="150" required></label></div>
+<label>Parolă inițială<input name="password" type="password" minlength="16" maxlength="1024" autocomplete="new-password" required></label>
+<fieldset><legend>Roluri</legend><div id="role-options" class="role-options"></div></fieldset><button>Adaugă utilizator</button></form>
+<div id="users-list" class="items"></div></section>
+<section id="account" class="panel view" hidden><h2>Schimbare parolă</h2><form id="password-form">
+<label>Parola curentă<input name="current_password" type="password" autocomplete="current-password" required></label>
+<label>Parola nouă<input name="password" type="password" minlength="16" maxlength="1024" autocomplete="new-password" required></label><button>Schimbă parola</button></form><h3>Autentificare în doi pași</h3><div id="mfa-status"></div>
+<form id="mfa-begin"><label>Parolă curentă<input name="password" type="password" autocomplete="current-password" required></label><button>Începe configurarea</button></form>
+<div id="mfa-secret"></div><form id="mfa-confirm" hidden><label>Cod din aplicație<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Confirmă MFA</button></form>
+<form id="mfa-disable" hidden><label>Parolă<input name="password" type="password" required></label><label>Cod<input name="code" required></label><button>Dezactivează MFA</button></form>
+</section>
+</section></main><footer>Green Cool · CRM intern · Nu introduce date reale în DEV</footer></body></html>

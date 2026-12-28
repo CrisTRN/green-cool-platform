@@ -1,0 +1,14 @@
+.git
+**/.env
+**/.env.*
+!**/.env.example
+**/__pycache__
+**/*.pyc
+**/*.key
+**/*.pem
+**/*.p12
+**/*.gcb
+**/.venv*
+**/build
+mobile/
+docs/

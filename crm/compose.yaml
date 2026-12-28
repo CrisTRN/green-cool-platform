@@ -1,0 +1,63 @@
+name: greencool-crm-dev
+services:
+  db:
+    image: "${POSTGRES_IMAGE:?Configurați imaginea PostgreSQL 16 aprobată}"
+    environment:
+      POSTGRES_DB: greencool
+      POSTGRES_USER: greencool
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Parolă locală necesară}"
+    volumes:
+      - crm_data:/var/lib/postgresql/data
+    networks: [crm_internal]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U greencool -d greencool']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 512m
+    cpus: 1.0
+  api:
+    build:
+      context: ..
+      dockerfile: crm/Dockerfile
+      args:
+        PYTHON_IMAGE: "${PYTHON_IMAGE:?Configurați imaginea Python 3.12 slim aprobată}"
+    environment:
+      DB_HOST: db
+      DB_NAME: greencool
+      DB_USER: greencool
+      DB_PASSWORD: "${POSTGRES_PASSWORD:?Parolă locală necesară}"
+      CRM_COOKIE_SECURE: "${CRM_COOKIE_SECURE:-false}"
+      CRM_GPS_ENABLED: "${CRM_GPS_ENABLED:-false}"
+      CRM_MFA_KEY: "${CRM_MFA_KEY:-}"
+      CRM_REQUIRE_ADMIN_MFA: "${CRM_REQUIRE_ADMIN_MFA:-false}"
+      CRM_PUBLIC_BASE_URL: "${CRM_PUBLIC_BASE_URL:-}"
+      CRM_ADMIN_USER: "${CRM_ADMIN_USER:-admin}"
+      CRM_ADMIN_PASSWORD: "${CRM_ADMIN_PASSWORD:?Parolă CRM locală de minimum 16 caractere}"
+      PYTHONDONTWRITEBYTECODE: '1'
+    depends_on:
+      db: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${CRM_PORT:-8090}:8080"
+    networks: [crm_internal]
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=16m"
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+volumes:
+  crm_data:
+networks:
+  crm_internal:
+    internal: true
